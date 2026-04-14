@@ -1,2 +1,8 @@
 **.ogg
 **.wav
+venv310/
+rvc_model/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
