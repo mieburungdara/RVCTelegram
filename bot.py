@@ -80,6 +80,21 @@ def is_ffmpeg_available():
     return shutil.which('ffmpeg') is not None
 
 
+def safe_remove(path):
+    try:
+        if path and os.path.exists(path):
+            os.remove(path)
+    except Exception as e:
+        logging.warning(f"Failed to remove file {path}: {e}")
+
+
+async def safe_delete_message(bot, chat_id, message_id):
+    try:
+        await bot.delete_message(chat_id=chat_id, message_id=message_id)
+    except Exception as e:
+        logging.warning(f"Failed to delete message {message_id}: {e}")
+
+
 # Initialize RVC if available
 rvc = None
 if RVC_AVAILABLE:
@@ -92,11 +107,11 @@ if RVC_AVAILABLE:
             # Configure RVC inference parameters
             rvc.f0method = "harvest"
             rvc.f0up_key = 14
-            rvc.index_rate = 0.5
+            rvc.index_rate = 0.3
             rvc.filter_radius = 3
             rvc.resample_sr = 0
-            rvc.rms_mix_rate = 0.25
-            rvc.protect = 0
+            rvc.rms_mix_rate = 0.1
+            rvc.protect = 0.33
             
             logging.info("RVC model loaded successfully with configured parameters")
         else:
@@ -125,10 +140,15 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("RVC model is not loaded. Please check MODEL_PATH and ensure the model file exists.")
         return
 
+    await update.message.reply_text("Voice note diterima dan akan diproses.")
+
     # Download the voice file
     voice = update.message.voice
     file = await context.bot.get_file(voice.file_id)
     file_path = f"temp_{update.message.message_id}.ogg"
+    wav_path = None
+    output_path = None
+    converted_voice_path = None
     await file.download_to_drive(file_path)
 
     try:
@@ -147,18 +167,36 @@ async def handle_voice(update: Update, context: ContextTypes.DEFAULT_TYPE):
         output_path = f"output_{update.message.message_id}.wav"
         rvc.infer_file(wav_path, output_path)
 
-        # Send the converted audio back
-        with open(output_path, 'rb') as audio_file:
-            await update.message.reply_voice(audio_file)
+        # Send config information before the converted voice note
+        config_info = (
+            f"RVC config:\n"
+            f"- f0method: {rvc.f0method}\n"
+            f"- f0up_key: {rvc.f0up_key}\n"
+            f"- index_rate: {rvc.index_rate}\n"
+            f"- filter_radius: {rvc.filter_radius}\n"
+            f"- resample_sr: {rvc.resample_sr}\n"
+            f"- rms_mix_rate: {rvc.rms_mix_rate}\n"
+            f"- protect: {rvc.protect}"
+        )
+        await update.message.reply_text(config_info)
 
-        # Clean up temp files
-        os.remove(file_path)
-        os.remove(wav_path)
-        os.remove(output_path)
+        converted_voice_path = f"converted_{update.message.message_id}.ogg"
+        subprocess.run(['ffmpeg', '-y', '-i', output_path, converted_voice_path], check=True)
+
+        with open(converted_voice_path, 'rb') as audio_file:
+            await context.bot.send_voice(chat_id=update.effective_chat.id, voice=audio_file)
+
+        await safe_delete_message(context.bot, update.effective_chat.id, update.message.message_id)
 
     except Exception as e:
         logging.error(f"Error processing voice: {e}")
         await update.message.reply_text("Sorry, there was an error processing your voice message.")
+
+    finally:
+        safe_remove(file_path)
+        safe_remove(wav_path)
+        safe_remove(output_path)
+        safe_remove(converted_voice_path)
 
 async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle audio files."""
@@ -166,10 +204,15 @@ async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("RVC is not available. Please check the installation.")
         return
 
+    await update.message.reply_text("Audio file diterima dan akan diproses.")
+
     # Download the audio file
     audio = update.message.audio
     file = await context.bot.get_file(audio.file_id)
     file_path = f"temp_{update.message.message_id}.{audio.file_name.split('.')[-1]}"
+    wav_path = None
+    output_path = None
+    converted_voice_path = None
     await file.download_to_drive(file_path)
 
     try:
@@ -188,18 +231,35 @@ async def handle_audio(update: Update, context: ContextTypes.DEFAULT_TYPE):
         output_path = f"output_{update.message.message_id}.wav"
         rvc.infer_file(wav_path, output_path)
 
-        # Send the converted audio back
-        with open(output_path, 'rb') as audio_file:
-            await update.message.reply_voice(audio_file)
+        config_info = (
+            f"RVC config:\n"
+            f"- f0method: {rvc.f0method}\n"
+            f"- f0up_key: {rvc.f0up_key}\n"
+            f"- index_rate: {rvc.index_rate}\n"
+            f"- filter_radius: {rvc.filter_radius}\n"
+            f"- resample_sr: {rvc.resample_sr}\n"
+            f"- rms_mix_rate: {rvc.rms_mix_rate}\n"
+            f"- protect: {rvc.protect}"
+        )
+        await update.message.reply_text(config_info)
 
-        # Clean up temp files
-        os.remove(file_path)
-        os.remove(wav_path)
-        os.remove(output_path)
+        converted_voice_path = f"converted_{update.message.message_id}.ogg"
+        subprocess.run(['ffmpeg', '-y', '-i', output_path, converted_voice_path], check=True)
+
+        with open(converted_voice_path, 'rb') as audio_file:
+            await context.bot.send_voice(chat_id=update.effective_chat.id, voice=audio_file)
+
+        await safe_delete_message(context.bot, update.effective_chat.id, update.message.message_id)
 
     except Exception as e:
         logging.error(f"Error processing audio: {e}")
         await update.message.reply_text("Sorry, there was an error processing your audio file.")
+
+    finally:
+        safe_remove(file_path)
+        safe_remove(wav_path)
+        safe_remove(output_path)
+        safe_remove(converted_voice_path)
 
 def main():
     """Start the bot."""
