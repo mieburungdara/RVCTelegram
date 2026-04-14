@@ -1,0 +1,5 @@
+python-telegram-bot
+ffmpeg-python
+rvc-python
+# torch==2.1.1+cu118  # For GPU support
+# torchaudio==2.1.1+cu118
