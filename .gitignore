@@ -4,6 +4,6 @@ __pycache__/
 *.pyc
 *.pyo
 .DS_Store
-# venv310/  # Uncomment if you want to include venv
-# rvc_model/  # Uncomment if you want to include model
+ venv310/  # Uncomment if you want to include venv
+ rvc_model/  # Uncomment if you want to include model
 
