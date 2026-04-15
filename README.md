@@ -4,6 +4,8 @@ A Telegram bot that converts voice using RVC (Retrieval-based Voice Conversion).
 
 ## Installation
 
+### Option 1: Local Installation
+
 1. Clone this repository
 2. Run the setup script:
    ```bash
@@ -39,6 +41,179 @@ A Telegram bot that converts voice using RVC (Retrieval-based Voice Conversion).
       ```bash
       pip install torch==2.1.1+cu118 torchaudio==2.1.1+cu118 --index-url https://download.pytorch.org/whl/cu118
       ```
+
+### Option 2: Google Colab Installation (Recommended for Beginners)
+
+Google Colab menyediakan environment gratis dengan GPU untuk menjalankan RVC bot. Ikuti langkah-langkah berikut:
+
+#### Langkah 1: Persiapan Colab
+1. Buka [Google Colab](https://colab.research.google.com/)
+2. Klik **"New Notebook"** untuk membuat notebook baru
+3. Rename notebook dengan nama yang sesuai (contoh: `RVCTelegram_Bot.ipynb`)
+
+#### Langkah 2: Setup Environment Colab
+Jalankan cell pertama untuk setup environment:
+
+```python
+# Cell 1: Setup Environment
+!apt-get update && apt-get install -y ffmpeg python3-dev build-essential git
+!pip install torch==2.1.1+cu121 torchaudio==2.1.1+cu121 --index-url https://download.pytorch.org/whl/cu121
+```
+
+#### Langkah 3: Clone Repository
+Clone repository ke Colab:
+
+```python
+# Cell 2: Clone Repository
+!git clone https://github.com/mieburungdara/RVCTelegram.git
+%cd RVCTelegram
+```
+
+#### Langkah 4: Install Dependencies
+Install semua dependencies Python:
+
+```python
+# Cell 3: Install Dependencies
+!pip install -r requirements.txt
+!pip install rvc-python
+!pip install pyTelegramBotAPI
+!pip install python-telegram-bot
+!pip install nest-asyncio
+```
+
+#### Langkah 5: Setup Model RVC
+Download atau upload model RVC:
+
+```python
+# Cell 4: Setup Model Directory
+!mkdir -p rvc_model
+
+# Option A: Download model default (jika tersedia)
+# !wget -O rvc_model/model.pth [URL_MODEL_ANDA]
+
+# Option B: Upload model dari Google Drive
+from google.colab import drive
+drive.mount('/content/drive')
+
+# Copy model dari Drive ke folder rvc_model
+!cp "/content/drive/My Drive/path/to/your/model.pth" rvc_model/
+!cp "/content/drive/My Drive/path/to/your/model.index" rvc_model/
+```
+
+#### Langkah 6: Setup Bot Token
+Setup Telegram Bot Token dengan aman:
+
+```python
+# Cell 5: Setup Bot Token (GANTI DENGAN TOKEN ANDA)
+import os
+os.environ['TELEGRAM_BOT_TOKEN'] = 'YOUR_BOT_TOKEN_HERE'  # Ganti dengan token bot Anda
+
+# Atau gunakan input untuk keamanan
+# bot_token = input("Masukkan Telegram Bot Token: ")
+# os.environ['TELEGRAM_BOT_TOKEN'] = bot_token
+```
+
+#### Langkah 7: Modifikasi Bot Code (Opsional)
+Jika perlu modifikasi bot.py untuk Colab:
+
+```python
+# Cell 6: Modifikasi bot.py untuk Colab (jalankan jika diperlukan)
+# Baca file bot.py
+with open('bot.py', 'r') as f:
+    content = f.read()
+
+# Modifikasi untuk environment Colab
+modified_content = content.replace(
+    "os.getenv('TELEGRAM_BOT_TOKEN')",
+    "os.environ.get('TELEGRAM_BOT_TOKEN')"
+)
+
+# Simpan perubahan
+with open('bot.py', 'w') as f:
+    f.write(modified_content)
+
+print("Bot code modified for Colab environment")
+```
+
+#### Langkah 8: Test Bot
+Test bot sebelum menjalankan penuh:
+
+```python
+# Cell 7: Test Import dan Setup
+import sys
+sys.path.append('/content/RVCTelegram')
+
+try:
+    import bot
+    print("✅ Bot import successful")
+except Exception as e:
+    print(f"❌ Import error: {e}")
+
+# Test Telegram token
+import os
+token = os.environ.get('TELEGRAM_BOT_TOKEN')
+if token:
+    print("✅ Bot token configured")
+else:
+    print("❌ Bot token not found")
+```
+
+#### Langkah 9: Jalankan Bot
+Jalankan bot dengan asyncio support untuk Colab:
+
+```python
+# Cell 8: Jalankan Bot
+import nest_asyncio
+nest_asyncio.apply()
+
+import asyncio
+import bot
+
+# Jalankan bot
+if __name__ == "__main__":
+    print("🤖 Starting RVCTelegram Bot...")
+    print("Bot akan berjalan terus menerus")
+    print("Tekan Stop untuk menghentikan")
+
+    try:
+        bot.main()
+    except KeyboardInterrupt:
+        print("Bot stopped by user")
+    except Exception as e:
+        print(f"Error: {e}")
+```
+
+#### Tips Penting untuk Colab:
+
+1. **GPU Support**: Colab secara otomatis menggunakan GPU jika tersedia. Pastikan runtime type diset ke GPU di menu Runtime > Change runtime type.
+
+2. **Persistent Storage**: File di Colab akan hilang saat session berakhir. Gunakan Google Drive untuk menyimpan model dan data penting.
+
+3. **Timeout**: Colab memiliki timeout 12 jam untuk free tier. Bot akan berhenti otomatis.
+
+4. **Memory Limits**: Monitor penggunaan RAM. RVC membutuhkan cukup memory untuk processing.
+
+5. **Backup Code**: Selalu backup code penting ke GitHub atau Drive.
+
+6. **Security**: Jangan share notebook dengan token bot. Gunakan environment variables atau input prompt.
+
+7. **Updates**: Periodically pull latest changes dari repository:
+   ```python
+   !cd RVCTelegram && git pull origin main
+   ```
+
+#### Troubleshooting Colab:
+
+- **Import Error**: Pastikan semua dependencies terinstall dengan benar
+- **CUDA Error**: Restart runtime dan jalankan ulang setup GPU
+- **Memory Error**: Kurangi batch size atau gunakan model yang lebih kecil
+- **Token Error**: Pastikan bot token valid dan environment variable tersimpan
+
+#### Contoh Lengkap Colab Notebook:
+
+Untuk kemudahan, Anda bisa menggunakan template Colab notebook yang sudah disiapkan. Copy-paste semua cell di atas ke notebook baru dan jalankan secara berurutan.
+
+---
 
 ## Model setup
 
