@@ -1,11 +1,8 @@
-**.ogg
-**.wav
+*.ogg
+*.wav
 __pycache__/
 *.pyc
 *.pyo
 .DS_Store
- venv310/**  # Uncomment if you want to include venv
- rvc_model/**  # Uncomment if you want to include model
-
-rvc_model/added_IVF462_Flat_nprobe_1_zetaTest_v2.index
-rvc_model/zetaTest.pth
+venv310/
+rvc_model/
